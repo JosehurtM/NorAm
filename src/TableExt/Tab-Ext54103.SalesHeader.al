@@ -8,7 +8,7 @@ tableextension 54103 SalesHeaderMSCE extends "Sales Header"
         // lo copie a la factura registrada sin codigo.
         field(54100; "Order No. MSCE"; Code[20])
         {
-            Caption = 'Sales Order No.';
+            Caption = 'Source Order No.';
             DataClassification = CustomerContent;
         }
     }

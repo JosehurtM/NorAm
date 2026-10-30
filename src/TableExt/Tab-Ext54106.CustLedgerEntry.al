@@ -4,7 +4,7 @@ tableextension 54106 CustLedgerEntryMSCE extends "Cust. Ledger Entry"
     {
         field(54100; "Order No. MSCE"; Code[20])
         {
-            Caption = 'Sales Order No.';
+            Caption = 'Source Order No.';
             DataClassification = CustomerContent;
             Editable = false;
         }
