@@ -7,6 +7,8 @@ reportextension 54100 "Sales Invoice Ext" extends "Standard Sales - Invoice"
             column(Picture; CompanyInfo2.Picture) { }
             column(PaymentDueDateText; PaymentDueDateText) { }
             column(PenaltyInterestText; PenaltyInterestText) { }
+            // Usar esta y no OrderNo del reporte base: trae el pedido tambien cuando el nativo viene vacio.
+            column(SalesOrderNo; SalesOrderNo) { }
         }
 
         modify("Header")
@@ -24,6 +26,12 @@ reportextension 54100 "Sales Invoice Ext" extends "Standard Sales - Invoice"
             begin
                 PaymentDueDateText := PaymentTermsNotice.GetPaymentDueDateText("Payment Terms Code", "Bill-to Customer No.", "Due Date");
                 PenaltyInterestText := PaymentTermsNotice.GetPenaltyInterestText("Payment Terms Code", "Bill-to Customer No.");
+
+                // El Order No. nativo solo se llena al facturar desde el pedido o cuando todas las
+                // lineas vienen del mismo pedido; si viene vacio se usa el Source Order No. propio.
+                SalesOrderNo := "Order No.";
+                if SalesOrderNo = '' then
+                    SalesOrderNo := "Order No. MSCE";
             end;
         }
 
@@ -52,5 +60,6 @@ reportextension 54100 "Sales Invoice Ext" extends "Standard Sales - Invoice"
         PaymentTermsNotice: Codeunit "Payment Terms Notice MSCE";
         PaymentDueDateText: Text;
         PenaltyInterestText: Text;
+        SalesOrderNo: Code[20];
 
 }

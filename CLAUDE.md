@@ -21,7 +21,7 @@ Command-line compile (verified working; use it to check that a change builds wit
   /out:"<scratch>\test.app"
 ```
 
-Symbols are **committed** in `.alpackages/` (both 23.0 and 23.5 sets), so no symbol download is needed. Expect exactly one warning: `AL0606` (deprecated `with`) at `src/Report/Rep54100.CommercialInvoice.al:558`, inherited from the base report this file was cloned from. Treat any *other* diagnostic as a regression.
+Symbols are **committed** in `.alpackages/` (both 23.0 and 23.5 sets), so no symbol download is needed. Expect exactly one warning: `AL0606` (deprecated `with`) at `src/Report/Rep54100.CommercialInvoice.al:561`, inherited from the base report this file was cloned from. Treat any *other* diagnostic as a regression.
 
 ## Release convention
 

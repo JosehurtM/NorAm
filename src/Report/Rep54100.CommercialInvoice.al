@@ -122,6 +122,9 @@ report 54100 "Commercial Invoice"
             column(ExternalDocumentNo; "External Document No.")
             {
             }
+            column(SelltoCustomerNo; "Sell-to Customer No.")
+            {
+            }
             column(DocumentNo; "No.")
             {
             }
