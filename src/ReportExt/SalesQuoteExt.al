@@ -26,6 +26,12 @@ reportextension 54105 SalesQuoteExt extends "Standard Sales - Quote"
                 PenaltyInterestText := PaymentTermsNotice.GetPenaltyInterestText("Payment Terms Code", "Bill-to Customer No.");
             end;
         }
+
+        // El layout ya tiene un campo Description2_Line en las lineas; sin esta columna salia vacio.
+        add(Line)
+        {
+            column(Description2_Line; "Description 2") { }
+        }
     }
 
     requestpage

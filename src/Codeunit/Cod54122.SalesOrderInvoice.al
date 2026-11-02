@@ -55,9 +55,13 @@ codeunit 54122 "Sales Order Invoice MSCE"
     end;
 
     local procedure CreateInvoiceHeader(SalesOrderHeader: Record "Sales Header"; var SalesInvHeader: Record "Sales Header")
+    var
+        InvoiceNoMgt: Codeunit "Invoice No. Mgt. MSCE";
     begin
         SalesInvHeader.Init();
         SalesInvHeader."Document Type" := SalesInvHeader."Document Type"::Invoice;
+        // Mismo numero que el pedido (codeunit 54123). Con el No. puesto, Insert no toma la serie.
+        SalesInvHeader."No." := InvoiceNoMgt.GetInvoiceNo(SalesOrderHeader."No.");
         SalesInvHeader.SetHideValidationDialog(true);
         SalesInvHeader.Insert(true);
 
