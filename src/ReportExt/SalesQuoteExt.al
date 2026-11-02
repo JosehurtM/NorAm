@@ -27,11 +27,8 @@ reportextension 54105 SalesQuoteExt extends "Standard Sales - Quote"
             end;
         }
 
-        // El layout ya tiene un campo Description2_Line en las lineas; sin esta columna salia vacio.
-        add(Line)
-        {
-            column(Description2_Line; "Description 2") { }
-        }
+        // Description2_Line, que el layout usa en las lineas, la agrega la extension "Report - Desc 2"
+        // de Bond Consulting Services. No agregarla aqui: BC rechaza la publicacion por columna duplicada.
     }
 
     requestpage
