@@ -1,6 +1,7 @@
-// Boton Create Invoice del Sales Order (pageextensions 54101 y 54102). Crea la Sales Invoice sin
-// registrar con todo lo enviado y no facturado del pedido y el numero del pedido ya puesto, para
-// revisarla antes de registrar. Reemplaza el Get Shipment Lines a mano, que NORAM no quiere usar.
+// Botones Open Invoice y Create Invoice del Sales Order (pageextensions 54101 y 54102). Create Invoice
+// crea la Sales Invoice sin registrar con lo enviado y no facturado del pedido que no este ya en otra
+// factura sin registrar, con el numero del pedido puesto, para revisarla antes de registrar. Open
+// Invoice abre las que ya existen. Reemplazan el Get Shipment Lines a mano, que NORAM no quiere usar.
 //
 // Las lineas salen de los envios (la misma logica de Get Shipment Lines), no de las lineas del
 // pedido: si se copiaran del pedido, al registrar la factura se volveria a enviar y a descontar
@@ -25,7 +26,8 @@ codeunit 54122 "Sales Order Invoice MSCE"
         SalesShptLine.SetFilter("Qty. Shipped Not Invoiced", '<>0');
         if SalesShptLine.IsEmpty() then
             Error(NothingToInvoiceErr, SalesOrderHeader."No.");
-        CheckNoOpenInvoice(SalesOrderHeader);
+        if not MarkLinesNotOnOpenInvoice(SalesShptLine) then
+            Error(AllOnOpenInvoiceErr, SalesOrderHeader."No.");
 
         CreateInvoiceHeader(SalesOrderHeader, SalesInvHeader);
 
@@ -34,23 +36,74 @@ codeunit 54122 "Sales Order Invoice MSCE"
         SalesGetShipment.CreateInvLines(SalesShptLine);
         UnbindSubscription(SkipShipmentTextLines);
 
-        Page.Run(Page::"Sales Invoice", SalesInvHeader);
+        if Confirm(OpenCreatedInvoiceQst, true, SalesInvHeader."No.") then
+            Page.Run(Page::"Sales Invoice", SalesInvHeader);
     end;
 
-    // Si ya hay una factura sin registrar con lineas de este pedido, otra factura duplicaria las
-    // cantidades (Get Shipment Lines no descuenta lo que esta en otras facturas sin registrar).
-    local procedure CheckNoOpenInvoice(SalesOrderHeader: Record "Sales Header")
+    procedure OpenInvoice(SalesOrderHeader: Record "Sales Header")
+    var
+        SalesInvHeader: Record "Sales Header";
+    begin
+        SalesOrderHeader.TestField("Document Type", SalesOrderHeader."Document Type"::Order);
+
+        MarkOpenInvoices(SalesOrderHeader, SalesInvHeader);
+        SalesInvHeader.MarkedOnly(true);
+        case SalesInvHeader.Count() of
+            0:
+                Message(NoOpenInvoiceMsg, SalesOrderHeader."No.");
+            1:
+                begin
+                    SalesInvHeader.FindFirst();
+                    Page.Run(Page::"Sales Invoice", SalesInvHeader);
+                end;
+            else
+                Page.Run(Page::"Sales Invoice List", SalesInvHeader);
+        end;
+    end;
+
+    // Deja marcadas las lineas de envio que no estan en una factura sin registrar y dice si queda
+    // alguna. Sin esto se duplicarian las cantidades: Get Shipment Lines no descuenta lo que esta en
+    // otras facturas sin registrar.
+    local procedure MarkLinesNotOnOpenInvoice(var SalesShptLine: Record "Sales Shipment Line"): Boolean
+    var
+        SalesLine: Record "Sales Line";
+    begin
+        SalesLine.SetRange("Document Type", SalesLine."Document Type"::Invoice);
+        if SalesShptLine.FindSet() then
+            repeat
+                SalesLine.SetRange("Shipment No.", SalesShptLine."Document No.");
+                SalesLine.SetRange("Shipment Line No.", SalesShptLine."Line No.");
+                SalesShptLine.Mark(SalesLine.IsEmpty());
+            until SalesShptLine.Next() = 0;
+        SalesShptLine.MarkedOnly(true);
+        exit(SalesShptLine.FindFirst());
+    end;
+
+    // Facturas sin registrar del pedido: las que tienen lineas de sus envios y las que lo llevan en
+    // Order No. MSCE (por ejemplo una factura a la que le borraron las lineas).
+    local procedure MarkOpenInvoices(SalesOrderHeader: Record "Sales Header"; var SalesInvHeader: Record "Sales Header")
     var
         SalesShptHeader: Record "Sales Shipment Header";
         SalesLine: Record "Sales Line";
     begin
+        SalesInvHeader.SetRange("Document Type", SalesInvHeader."Document Type"::Invoice);
+        SalesInvHeader.SetRange("Order No. MSCE", SalesOrderHeader."No.");
+        if SalesInvHeader.FindSet() then
+            repeat
+                SalesInvHeader.Mark(true);
+            until SalesInvHeader.Next() = 0;
+        SalesInvHeader.SetRange("Order No. MSCE");
+
+        SalesLine.SetRange("Document Type", SalesLine."Document Type"::Invoice);
         SalesShptHeader.SetRange("Order No.", SalesOrderHeader."No.");
         if SalesShptHeader.FindSet() then
             repeat
-                SalesLine.SetRange("Document Type", SalesLine."Document Type"::Invoice);
                 SalesLine.SetRange("Shipment No.", SalesShptHeader."No.");
-                if SalesLine.FindFirst() then
-                    Error(OpenInvoiceExistsErr, SalesLine."Document No.", SalesOrderHeader."No.");
+                if SalesLine.FindSet() then
+                    repeat
+                        SalesInvHeader.Get(SalesLine."Document Type", SalesLine."Document No.");
+                        SalesInvHeader.Mark(true);
+                    until SalesLine.Next() = 0;
             until SalesShptHeader.Next() = 0;
     end;
 
@@ -116,5 +169,7 @@ codeunit 54122 "Sales Order Invoice MSCE"
 
     var
         NothingToInvoiceErr: Label 'Sales order %1 has nothing shipped and not yet invoiced. Post the shipment first.';
-        OpenInvoiceExistsErr: Label 'Sales invoice %1 already has lines from sales order %2. Post or delete that invoice before creating a new one.';
+        AllOnOpenInvoiceErr: Label 'Everything shipped on sales order %1 is already on an unposted sales invoice. Choose Open Invoice to see it.';
+        NoOpenInvoiceMsg: Label 'Sales order %1 has no unposted sales invoice. Choose Create Invoice to create one.';
+        OpenCreatedInvoiceQst: Label 'Invoice %1 has been created. Do you want to open it now?';
 }

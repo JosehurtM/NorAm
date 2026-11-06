@@ -12,4 +12,13 @@ pageextension 54104 SalesInvoiceMSCE extends "Sales Invoice"
             }
         }
     }
+
+    actions
+    {
+        // NORAM lo llama Invoice: el reporte ya sale con ese titulo (reportextension 54112).
+        modify(DraftInvoice)
+        {
+            Caption = 'Invoice';
+        }
+    }
 }

@@ -46,15 +46,29 @@ pageextension 54101 SalesOrder extends "Sales Order"
             }
         }
 
-        // Factura sin registrar con lo enviado y el numero del pedido (codeunit 54122).
+        // Facturas sin registrar del pedido: abrir las que existen o crear una con lo enviado (codeunit 54122).
         addlast("P&osting")
         {
+            action(OpenInvoice)
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Open Invoice';
+                Image = Invoice;
+                ToolTip = 'Open the unposted sales invoice for this order. If there is more than one, open the list of them.';
+
+                trigger OnAction()
+                var
+                    SalesOrderInvoice: Codeunit "Sales Order Invoice MSCE";
+                begin
+                    SalesOrderInvoice.OpenInvoice(Rec);
+                end;
+            }
             action(CreateInvoice)
             {
                 ApplicationArea = Basic, Suite;
                 Caption = 'Create Invoice';
                 Image = NewSalesInvoice;
-                ToolTip = 'Create a sales invoice with everything shipped and not yet invoiced on this order, with the order number filled in, so you can review it before posting.';
+                ToolTip = 'Create a sales invoice with everything shipped that is not yet invoiced or on another unposted invoice, with the order number filled in, so you can review it before posting.';
 
                 trigger OnAction()
                 var
@@ -65,11 +79,19 @@ pageextension 54101 SalesOrder extends "Sales Order"
             }
         }
 
-        // Boton propio junto a Posting, no dentro del split button.
+        // Grupo propio junto a Posting, no dentro del split button.
         addafter(Category_Category6)
         {
-            actionref(CreateInvoiceRef; CreateInvoice)
+            group(Category_InvoiceMSCE)
             {
+                Caption = 'Invoice';
+
+                actionref(OpenInvoiceRef; OpenInvoice)
+                {
+                }
+                actionref(CreateInvoiceRef; CreateInvoice)
+                {
+                }
             }
         }
     }
